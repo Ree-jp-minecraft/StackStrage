@@ -29,9 +29,20 @@ class ItemService
 
     static function jsonToItem(string $json): Item
     {
-        $itemNbt = self::jsonToNbt(json_decode($json, true));
-        $tag = self::toCompoundTag($itemNbt);
-        return Item::nbtDeserialize($tag);
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return \pocketmine\item\VanillaItems::AIR();
+        }
+        if (isset($decoded["count"]) && (int)$decoded["count"] <= 0) {
+            return \pocketmine\item\VanillaItems::AIR();
+        }
+        try {
+            $itemNbt = self::jsonToNbt($decoded);
+            $tag = self::toCompoundTag($itemNbt);
+            return Item::nbtDeserialize($tag);
+        } catch (\Throwable $e) {
+            return \pocketmine\item\VanillaItems::AIR();
+        }
     }
 
     static function nbtToJson(CompoundTag|ListTag $tags): array|false
@@ -69,6 +80,9 @@ class ItemService
     {
         $result = [];
         foreach ($tags as $key => $array) {
+            if (!is_array($array) || !isset($array["nbt_tag"])) {
+                continue;
+            }
             try {
                 $tag = match ($array["nbt_tag"]) {
                     NBTTag::Compound->value => self::toCompoundTag(self::jsonToNbt($array["value"])),
