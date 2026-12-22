@@ -22,9 +22,13 @@ class ItemService
 {
     static function itemToJson(Item $item): string
     {
-        $cloneItem = (clone $item)->setCount(1);
-        $itemNbt = $cloneItem->nbtSerialize();
-        return json_encode(self::nbtToJson($itemNbt));
+        try {
+            $cloneItem = (clone $item)->setCount(1);
+            $itemNbt = $cloneItem->nbtSerialize();
+            return json_encode(self::nbtToJson($itemNbt));
+        } catch (\Throwable $e) {
+            return json_encode(["id" => 0, "count" => 0]);
+        }
     }
 
     static function jsonToItem(string $json): Item
